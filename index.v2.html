@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<!-- 
+  Code Tetris Pro - Jeu éducatif pour apprendre la programmation
+  Fonctionnalités :
+  - Système de niveaux progressifs
+  - Sons et effets sonores
+  - Interface utilisateur réactive
+  - Gestion des mots et de la frappe
+  - Statistiques de jeu
+-->
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>Code Tetris Pro - Apprenez à coder en jouant</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Code Tetris Pro - Apprenez la programmation de manière ludique avec ce jeu éducatif de frappe de code.">
+<style>
+/* ========== Reset & Base ========== */
+*{box-sizing:border-box;user-select:none;margin:0;padding:0;}
+html,body{height:100%;margin:0;}
+body{
+  margin:0;padding:0;overflow:hidden;
+  font-family:'Fira Code', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  color:#e2e8f0;display:flex;flex-direction:column;align-items:center;
+  min-height:100vh;width:100vw;justify-content:center;text-align:center;
+  position:relative;
+}
+
+/* Effet de particules en arrière-plan */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(circle at 20% 30%, rgba(100, 217, 255, 0.1) 0%, transparent 25%),
+    radial-gradient(circle at 80% 70%, rgba(255, 100, 249, 0.1) 0%, transparent 25%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ========== Menu & UI ========== */
+#menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.97);
+  backdrop-filter: blur(10px);
+  z-index: 60;
+  padding: 5vh 2vw;
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#menu h1 {
+  font-size: clamp(2rem, 8vw, 4rem);
+  background: linear-gradient(90deg, #00f7ff, #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 30px rgba(0, 247, 255, 0.3);
+  margin-bottom: 3vh;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+select, button {
+  font-size: clamp(1rem, 4vw, 1.5rem);
+  padding: 1.2vh 3vw;
+  margin: 1vh;
+  border-radius: 12px;
+  border: 2px solid rgba(100, 217, 255, 0.3);
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 1.2em;
+  padding-right: 3.5rem;
+}
+
+button {
+  background: linear-gradient(135deg, #00c6fb 0%, #005bea 100%);
+  color: white;
+  font-weight: 600;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+}
+
+button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #00a1ff 0%, #0048ff 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: -1;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 198, 251, 0.3);
+}
+
+button:hover::before {
+  opacity: 1;
+}
+
+button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 10px rgba(0, 198, 251, 0.3);
+}
+
+#startBtn {
+  font-size: clamp(1.2rem, 5vw, 1.8rem);
+  padding: 1.5vh 8vw;
+  margin-top: 3vh;
+  background: linear-gradient(135deg, #00f7ff 0%, #00a1ff 100%);
+  color: #0f172a;
+  border: none;
+  box-shadow: 0 4px 25px rgba(0, 247, 255, 0.4);
+}
+
+#startBtn:hover {
+  background: linear-gradient(135deg, #00e1ff 0%, #0077ff 100%);
+  box-shadow: 0 6px 30px rgba(0, 247, 255, 0.5);
+}
+
+#audioPanel{display:flex;align-items:center;justify-content:center;gap:2vw;
+ position:absolute;top:1vh;right:2vw;z-index:65}
+#audioToggle{font-size:5vw;background:none;border:none;color:#0ff;text-shadow:0 0 10px #0ff}
+#volumeRange{width:20vw;max-width:120px}
+
+/* ========== Game area ========== */
+#game {
+  position: relative;
+  flex: 1;
+  width: 95vw;
+  max-width: 800px;
+  border: 1px solid rgba(100, 217, 255, 0.2);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 2vh 0;
+  background: rgba(30, 41, 59, 0.3);
+  backdrop-filter: blur(10px);
+  z-index: 1;
+  min-height: 50vh;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3), 
+              inset 0 0 20px rgba(100, 217, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+#game:hover {
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4), 
+              inset 0 0 30px rgba(100, 217, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+#info {
+  display: flex;
+  justify-content: center;
+  gap: 6vw;
+  flex-wrap: wrap;
+  margin: 2vh 0;
+  font-size: clamp(1rem, 3.6vw, 1.5rem);
+  z-index: 2;
+  background: rgba(30, 41, 59, 0.6);
+  padding: 1.5vh 4vw;
+  border-radius: 50px;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+}
+
+#info div {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+#info span {
+  background: rgba(100, 217, 255, 0.1);
+  padding: 0.5vh 2vw;
+  border-radius: 20px;
+  min-width: 3em;
+  display: inline-block;
+  text-align: center;
+  font-weight: 700;
+  color: #00f7ff;
+  text-shadow: 0 0 10px rgba(0, 247, 255, 0.5);
+}
+
+#input {
+  width: 90vw;
+  max-width: 600px;
+  padding: 2vh 4vw;
+  font-size: clamp(1rem, 4vw, 1.5rem);
+  border: 2px solid rgba(100, 217, 255, 0.3);
+  border-radius: 50px;
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  margin: 1.5vh 0 3vh;
+  z-index: 2;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  outline: none;
+}
+
+#input:focus {
+  border-color: #00f7ff;
+  box-shadow: 0 0 0 3px rgba(0, 247, 255, 0.3), 0 5px 20px rgba(0, 0, 0, 0.2);
+}
+
+#input::placeholder {
+  color: #94a3b8;
+  opacity: 0.7;
+}
+
+/* ========== Words ========== */
+.word {
+  position: absolute;
+  font-size: clamp(1rem, 3.5vw, 1.8rem);
+  padding: 0.8vh 1.8vw;
+  border-radius: 50px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(100, 217, 255, 0.3);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  color: #e2e8f0;
+  font-weight: 500;
+  backdrop-filter: blur(5px);
+  transform-origin: center;
+  animation: float 3s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes float {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-5px) scale(1.02); }
+}
+
+.word::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 50px;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(100, 217, 255, 0.5), rgba(167, 139, 250, 0.3));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glow {
+  animation: glowAnim 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes glowAnim {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 10px currentColor;
+  }
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 30px currentColor;
+  }
+  100% {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px currentColor;
+  }
+}
+
+.word.fade-out {
+  animation: fadeRemove 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes fadeRemove {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.3);
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+    filter: blur(1.5px);
+  }
+}
+
+/* Language-specific word styling */
+.lang-cpp .word { color: #7dd3fc; }
+.lang-python .word { color: #a78bfa; }
+.lang-js .word { color: #ffd166; }
+
+/* ========== Particles ========== */
+.particles {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00f7ff, #a78bfa);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  box-shadow: 0 0 15px currentColor;
+  transition: all 0.8s cubic-bezier(0.2, 0.9, 0.2, 1);
+  z-index: 1;
+}
+
+.particle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  filter: blur(5px);
+  opacity: 0.6;
+  z-index: -1;
+  animation: pulse 2s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+  50% { transform: translate(-50%, -50%) scale(1.8); opacity: 0.3; }
+}
+
+/* colors for languages */
+:root {
+  --lang-cpp: #7dd3fc;
+  --lang-python: #a78bfa;
+  --lang-js: #ffd166;
+}
+
+.lang-cpp { 
+  --lang-color: var(--lang-cpp);
+  --gradient: linear-gradient(135deg, var(--lang-cpp), #3b82f6);
+}
+
+.lang-python { 
+  --lang-color: var(--lang-python);
+  --gradient: linear-gradient(135deg, var(--lang-python), #8b5cf6);
+}
+
+.lang-js { 
+  --lang-color: var(--lang-js);
+  --gradient: linear-gradient(135deg, var(--lang-js), #f59e0b);
+}
+
+/* ========== Overlays (GameOver / Victory / LevelUp) ========== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+  opacity: 0;
+  animation: fadeIn 0.4s ease-out forwards;
+  padding: 20px;
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+.overlay .box {
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(100, 217, 255, 0.2);
+  color: #e2e8f0;
+  padding: 4vh 6vw;
+  border-radius: 20px;
+  text-align: center;
+  max-width: 90vw;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4), 
+              inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transform: translateY(20px);
+  animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes slideUp {
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.overlay .box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--gradient, linear-gradient(90deg, #00f7ff, #a78bfa));
+}
+
+.overlay h2 {
+  font-size: clamp(1.8rem, 6vw, 2.5rem);
+  margin: 0 0 2vh;
+  background: linear-gradient(90deg, #00f7ff, #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.stat {
+  font-size: clamp(1rem, 4vw, 1.2rem);
+  margin: 1.5vh 0;
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.stat span {
+  color: #00f7ff;
+  font-weight: 700;
+  margin-left: 8px;
+}
+
+.gm-btn {
+  font-size: clamp(1rem, 4vw, 1.2rem);
+  padding: 1.5vh 5vw;
+  margin: 1.5vh 1vw 0;
+  border: none;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #00f7ff, #00a1ff);
+  color: #0f172a;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  min-width: 140px;
+  box-shadow: 0 4px 15px rgba(0, 247, 255, 0.3);
+}
+
+.gm-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #00d1ff, #0077ff);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: -1;
+}
+
+.gm-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 247, 255, 0.4);
+}
+
+.gm-btn:hover::before {
+  opacity: 1;
+}
+
+.gm-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 10px rgba(0, 247, 255, 0.3);
+}
+
+/* level-up panel */
+#levelUpOverlay .box {
+  background: linear-gradient(135deg, rgba(0, 199, 255, 0.1), rgba(100, 108, 255, 0.1));
+  border: 1px solid rgba(100, 217, 255, 0.3);
+  color: #fff;
+  backdrop-filter: blur(10px);
+  transform: scale(0.95);
+  animation: popIn 0.6s cubic-bezier(0.2, 0.9, 0.2, 1.2) forwards;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+#levelUpOverlay .box h2 {
+  font-size: clamp(2rem, 8vw, 3rem);
+  margin-bottom: 1vh;
+  background: linear-gradient(90deg, #00f7ff, #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 20px rgba(0, 247, 255, 0.3);
+}
+
+#levelUpOverlay .box p {
+  font-size: clamp(1rem, 4vw, 1.2rem);
+  color: #cbd5e1;
+  margin-top: 2vh;
+  font-weight: 500;
+}
+
+/* Confetti effect for level up */
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #00f7ff;
+  opacity: 0;
+  animation: confetti 3s ease-in-out forwards;
+  z-index: -1;
+}
+
+@keyframes confetti {
+  0% {
+    transform: translateY(-100vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+/* ========== Responsive Design ========== */
+@media (min-width: 768px) {
+  #menu h1 {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    margin-bottom: 4vh;
+  }
+  
+  select, button {
+    font-size: 1.1rem;
+    padding: 12px 24px;
+    margin: 8px;
+  }
+  
+  #startBtn {
+    font-size: 1.4rem;
+    padding: 12px 40px;
+    margin-top: 4vh;
+  }
+  
+  #info {
+    font-size: 1.2rem;
+    padding: 12px 30px;
+    gap: 40px;
+  }
+  
+  #input {
+    font-size: 1.3rem;
+    padding: 15px 30px;
+    margin: 20px 0 40px;
+  }
+  
+  .word {
+    font-size: 1.5rem;
+    padding: 8px 20px;
+  }
+  
+  .overlay .box {
+    padding: 50px;
+  }
+  
+  .overlay h2 {
+    font-size: 2.5rem;
+    margin-bottom: 30px;
+  }
+  
+  .stat {
+    font-size: 1.2rem;
+    margin: 15px 0;
+  }
+  
+  .gm-btn {
+    font-size: 1.1rem;
+    padding: 12px 30px;
+    margin: 15px 10px 0;
+    min-width: 160px;
+  }
+}
+
+/* Dark mode preference */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-color: #0f172a;
+    --surface-color: #1e293b;
+    --text-color: #e2e8f0;
+    --accent-color: #00f7ff;
+  }
+}
+
+/* Animation for page load */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Focus styles for accessibility */
+*:focus {
+  outline: 2px solid #00f7ff;
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(30, 41, 59, 0.5);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #00f7ff, #a78bfa);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #00d1ff, #8b5cf6);
+}
+</style>
+</head>
+<body>
+<!-- Chargement des modules JavaScript -->
+<script type="module" src="./js/audio.js"></script>
+<script type="module" src="./js/levels.js"></script>
+
+<!-- MENU PRINCIPAL -->
+<div id="menu" class="menu-container">
+  <div class="menu-header">
+    <h1>Code Tetris Pro <span class="version">v5.0</span></h1>
+    <p class="subtitle">Apprenez à coder de manière ludique !</p>
+  </div>
+  
+  <div class="menu-section">
+    <h2>Niveau actuel</h2>
+    <div class="level-display">
+      <div class="level-progress">
+        <div class="progress-bar" id="levelProgress"></div>
+      </div>
+      <div class="level-info">
+        <span id="currentLevel">1</span>/10
+      </div>
+    </div>
+    <div class="level-description" id="levelDescription">
+      Découvrez les bases de la programmation
+    </div>
+  </div>
+  <div class="menu-section">
+    <label for="difficulty">Difficulté :</label>
+    <select id="difficulty" class="menu-select">
+      <option value="beginner">Débutant</option>
+      <option value="easy" selected>Facile</option>
+      <option value="medium">Moyen</option>
+      <option value="hard">Difficile</option>
+      <option value="expert">Expert</option>
+    </select>
+  </div>
+  <div class="menu-section">
+    <label for="language">Langage :</label>
+    <select id="language" class="menu-select">
+      <option value="javascript" selected>JavaScript</option>
+      <option value="python">Python</option>
+      <option value="cpp">C++</option>
+    </select>
+  </div>
+  <div class="menu-section">
+    <label for="project">Type de projet :</label>
+    <select id="project" class="menu-select">
+      <option value="basic" selected>Syntaxe de base</option>
+      <option value="calculator">Calculatrice</option>
+      <option value="fibonacci">Suite de Fibonacci</option>
+      <option value="functions">Fonctions</option>
+      <option value="loops">Boucles</option>
+    </select>
+  </div>
+  <div class="menu-actions">
+    <button id="startBtn" class="btn-primary">
+      <span class="btn-icon">🚀</span>
+      <span>Commencer</span>
+    </button>
+    
+    <div class="secondary-actions">
+      <button id="tutorialBtn" class="btn-secondary">
+        <span class="btn-icon">📚</span>
+        <span>Tutoriel</span>
+      </button>
+      
+      <button id="statsBtn" class="btn-secondary">
+        <span class="btn-icon">🏆</span>
+        <span>Classement</span>
+      </button>
+      
+      <button id="settingsBtn" class="btn-secondary">
+        <span class="btn-icon">⚙️</span>
+        <span>Paramètres</span>
+      </button>
+    </div>
+    
+    <div class="game-credits">
+      <p>Apprenez la programmation de manière ludique</p>
+      <p class="version-info">v5.0 - Parcours d'apprentissage</p>
+    </div>
+  </div>
+</div>
+
+<!-- Contrôles audio et interface -->
+<div id="gameControls">
+  <div id="audioPanel" class="control-panel">
+    <button id="audioToggle" class="control-btn" aria-label="Activer/Désactiver le son">
+      <span class="icon">🔊</span>
+    </button>
+    <input id="volumeRange" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+  </div>
+  
+  <div id="gameInfo" class="control-panel">
+    <div class="info-item">
+      <span class="info-label">Niveau:</span>
+      <span id="currentLevelDisplay" class="info-value">1</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Score:</span>
+      <span id="scoreDisplay" class="info-value">0</span>
+    </div>
+  </div>
+  
+  <button id="quitBtn" class="control-btn quit-btn" aria-label="Quitter la partie">
+    <span class="icon">🚪</span>
+    <span class="btn-text">Quitter</span>
+  </button>
+</div>
+
+<!-- Zone de jeu -->
+<div id="gameContainer">
+  <!-- En-tête du niveau -->
+  <div id="levelHeader" class="level-header">
+    <h2 id="levelTitle">Découverte du langage</h2>
+    <p id="levelObjective">Tapez les mots qui défilent pour les supprimer</p>
+    <div class="level-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" id="levelProgressBar"></div>
+      </div>
+      <span class="progress-text" id="levelProgressText">0%</span>
+    </div>
+  </div>
+  
+  <!-- Zone de jeu principale -->
+  <div id="game" class="lang-javascript">
+    <div class="particles" id="particles"></div>
+    
+    <!-- Message de niveau -->
+    <div id="levelMessage" class="level-message" style="display: none;">
+      <h3>Niveau terminé !</h3>
+      <p>Prêt pour le niveau suivant ?</p>
+      <button id="nextLevelBtn" class="btn-primary">Niveau suivant →</button>
+    </div>
+  </div>
+  
+  <!-- Zone de saisie -->
+  <div id="inputContainer">
+    <input type="text" id="input" placeholder="Tapez ici..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div id="comboDisplay" class="combo-display" style="display: none;">
+      <span class="combo-count">0</span> COMBO !
+    </div>
+  </div>
+</div>
+
+<!-- Panneau d'information en jeu -->
+<div id="gameHUD" class="hud-container">
+  <div class="hud-item">
+    <span class="hud-label">Score</span>
+    <span id="score" class="hud-value">0</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-label">Vies</span>
+    <span id="lives" class="hud-value">3</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-label">Niveau</span>
+    <span id="level" class="hud-value">1/10</span>
+  </div>
+  <div class="hud-item combo-counter" id="comboContainer" style="display: none;">
+    <span class="hud-label">Combo</span>
+    <span id="combo" class="hud-value combo-value">0x</span>
+  </div>
+</div>
+
+<!-- Écran de Game Over -->
+<div id="gameOverScreen" class="overlay" aria-hidden="true">
+  <div class="overlay-content">
+    <div class="result-header game-over">
+      <h2>💀 Game Over 💀</h2>
+      <p class="result-subtitle">Vous avez fait de votre mieux !</p>
+    </div>
+    
+    <div class="result-stats">
+      <div class="stat">
+        <span class="stat-label">Score final :</span>
+        <span id="finalScore" class="stat-value">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Niveau atteint :</span>
+        <span id="finalLevel" class="stat-value">1/10</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Meilleur combo :</span>
+        <span id="finalCombo" class="stat-value">0x</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Précision :</span>
+        <span id="finalAccuracy" class="stat-value">0%</span>
+      </div>
+    </div>
+    
+    <div class="result-actions">
+      <button id="retryBtn" class="btn-primary">
+        <span class="btn-icon">🔄</span>
+        <span>Recommencer</span>
+      </button>
+      <button id="backToMenuBtn" class="btn-secondary">
+        <span class="btn-icon">🏠</span>
+        <span>Menu principal</span>
+      </button>
+    </div>
+    
+    <div class="encouragement">
+      <p>Ne vous découragez pas ! Chaque erreur est une occasion d'apprendre.</p>
+      <p class="tip">💡 Astuce : Essayez de vous concentrer sur la précision plutôt que sur la vitesse.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Écran de Victoire -->
+<div id="victoryScreen" class="overlay" aria-hidden="true">
+  <div class="overlay-content">
+    <div class="result-header victory">
+      <h2>🏆 Niveau Réussi ! 🏆</h2>
+      <p class="result-subtitle">Félicitations !</p>
+    </div>
+    
+    <div class="result-stats">
+      <div class="stat">
+        <span class="stat-label">Score :</span>
+        <span id="victoryScore" class="stat-value">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Combo max :</span>
+        <span id="victoryCombo" class="stat-value">0x</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Précision :</span>
+        <span id="victoryAccuracy" class="stat-value">0%</span>
+      </div>
+      <div class="stat highlight">
+        <span class="stat-label">Nouveau débloqué :</span>
+        <span id="unlockedFeature" class="stat-value">Nouveaux mots</span>
+      </div>
+    </div>
+    
+    <div class="next-level-preview">
+      <h3>Prochain niveau : <span id="nextLevelTitle">Structures de contrôle</span></h3>
+      <p id="nextLevelDescription">Maîtrisez les boucles et les conditions.</p>
+      <div class="preview-words" id="previewWords">
+        <!-- Les mots du prochain niveau seront ajoutés ici dynamiquement -->
+      </div>
+    </div>
+    
+    <div class="result-actions">
+      <button id="nextLevelBtn" class="btn-primary">
+        <span class="btn-icon">➡️</span>
+        <span>Niveau suivant</span>
+      </button>
+      <button id="mainMenuBtn" class="btn-secondary">
+        <span class="btn-icon">🏠</span>
+        <span>Menu principal</span>
+      </button>
+    </div>
+    
+    <div class="encouragement">
+      <p>Vous progressez bien ! Continuez ainsi pour débloquer de nouvelles fonctionnalités.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay de niveau supérieur -->
+<div id="levelUpOverlay" class="overlay" aria-hidden="true">
+  <div class="overlay-content level-up">
+    <div class="level-up-content">
+      <div class="level-up-icon">⬆️</div>
+      <h2>Niveau <span id="newLevelNumber">2</span> Débloqué !</h2>
+      <p class="level-up-message" id="levelUpMessage">Nouveaux mots débloqués !</p>
+      
+      <div class="unlocked-features" id="unlockedFeatures">
+        <!-- Les fonctionnalités débloquées seront ajoutées ici dynamiquement -->
+      </div>
+      
+      <div class="countdown">
+        <div class="countdown-bar">
+          <div class="countdown-progress" id="countdownProgress"></div>
+        </div>
+        <span class="countdown-text" id="countdownText">5</span>
+      </div>
+      
+      <button id="continueBtn" class="btn-primary">
+        <span class="btn-icon">▶️</span>
+        <span>Continuer</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Script principal du jeu -->
+<script type="module">
+// Importations
+import { getLevelWords, getLevelInfo, getNextLevel } from './js/levels.js';
+import audioManager from './js/audio.js';
+
+// Configuration du jeu
+const CONFIG = {
+  initialLives: 3,
+  pointsPerWord: 10,
+  comboMultiplier: 1.2,
+  maxComboBonus: 100,
+  levelUpThreshold: 1000,
+  speedIncrease: 0.2,
+  spawnRateDecrease: 0.9
+};
+
+// État du jeu
+const gameState = {
+  score: 0,
+  lives: CONFIG.initialLives,
+  level: 1,
+  combo: 0,
+  maxCombo: 0,
+  wordsTyped: 0,
+  correctWords: 0,
+  currentLevel: 'level1',
+  gameRunning: false,
+  activeWords: [],
+  wordQueue: [],
+  spawnInterval: 2000,
+  fallSpeed: 1,
+  spawnTimeout: null,
+  gameLoopId: null,
+  currentLanguage: 'javascript',
+  currentProject: 'basic',
+  difficulty: 'easy',
+  // Suivi des statistiques
+  stats: {
+    totalKeystrokes: 0,
+    correctKeystrokes: 0,
+    wordsCompleted: 0,
+    wordsFailed: 0,
+    timePlayed: 0,
+    levelsCompleted: 0,
+    maxLevelReached: 1
+  }
+};
+
+// Éléments du DOM
+// Cette partie a été déplacée dans game.js
+  victoryScreen: document.getElementById('victoryScreen'),
+  levelUpOverlay: document.getElementById('levelUpOverlay'),
+  
+  // Boutons
+  startBtn: document.getElementById('startBtn'),
+  retryBtn: document.getElementById('retryBtn'),
+  nextLevelBtn: document.getElementById('nextLevelBtn'),
+  quitBtn: document.getElementById('quitBtn'),
+  backToMenuBtn: document.getElementById('backToMenuBtn'),
+  mainMenuBtn: document.getElementById('mainMenuBtn'),
+  continueBtn: document.getElementById('continueBtn'),
+  
+  // Affichage des informations
+  scoreDisplay: document.getElementById('score'),
+  livesDisplay: document.getElementById('lives'),
+  levelDisplay: document.getElementById('level'),
+  comboDisplay: document.getElementById('combo'),
+  comboContainer: document.getElementById('comboContainer'),
+  currentLevelDisplay: document.getElementById('currentLevelDisplay'),
+  
+  // Écrans de fin de partie
+  finalScore: document.getElementById('finalScore'),
+  finalLevel: document.getElementById('finalLevel'),
+  finalCombo: document.getElementById('finalCombo'),
+  finalAccuracy: document.getElementById('finalAccuracy'),
+  
+  // Écran de victoire
+  victoryScore: document.getElementById('victoryScore'),
+  victoryCombo: document.getElementById('victoryCombo'),
+  victoryAccuracy: document.getElementById('victoryAccuracy'),
+  unlockedFeature: document.getElementById('unlockedFeature'),
+  nextLevelTitle: document.getElementById('nextLevelTitle'),
+  nextLevelDescription: document.getElementById('nextLevelDescription'),
+  previewWords: document.getElementById('previewWords'),
+  
+  // Niveau supérieur
+  newLevelNumber: document.getElementById('newLevelNumber'),
+  levelUpMessage: document.getElementById('levelUpMessage'),
+  unlockedFeatures: document.getElementById('unlockedFeatures'),
+  countdownProgress: document.getElementById('countdownProgress'),
+  countdownText: document.getElementById('countdownText'),
+  
+  // Zone de saisie
+  input: document.getElementById('input'),
+  
+  // Informations sur le niveau
+  levelTitle: document.getElementById('levelTitle'),
+  levelObjective: document.getElementById('levelObjective'),
+  levelProgressBar: document.getElementById('levelProgressBar'),
+  levelProgressText: document.getElementById('levelProgressText'),
+  
+  // Sélecteurs
+  difficultySelect: document.getElementById('difficulty'),
+  languageSelect: document.getElementById('language'),
+  projectSelect: document.getElementById('project'),
+  
+  // Audio
+  audioToggle: document.getElementById('audioToggle'),
+  volumeRange: document.getElementById('volumeRange')
+};
+
+// Initialisation du jeu
+function init() {
+  // Charger les paramètres sauvegardés
+  loadSettings();
+  
+  // Mettre à jour l'interface utilisateur
+  updateUI();
+  
+  // Configurer les écouteurs d'événements
+  setupEventListeners();
+  
+  // Démarrer la boucle de jeu
+  requestAnimationFrame(gameLoop);
+  
+  // Jouer la musique de menu
+  audioManager.play('menu');
+}
+
+// Charger les paramètres sauvegardés
+function loadSettings() {
+  const savedVolume = localStorage.getItem('gameVolume');
+  const savedMuted = localStorage.getItem('gameMuted');
+  const savedDifficulty = localStorage.getItem('gameDifficulty');
+  const savedLanguage = localStorage.getItem('gameLanguage');
+  
+  if (savedVolume !== null) {
+    audioManager.setVolume(parseFloat(savedVolume));
+    elements.volumeRange.value = savedVolume;
+  }
+  
+  if (savedMuted === 'true') {
+    audioManager.toggleMute();
+    elements.audioToggle.textContent = '🔇';
+  }
+  
+  if (savedDifficulty) {
+    gameState.difficulty = savedDifficulty;
+    elements.difficultySelect.value = savedDifficulty;
+  }
+  
+  if (savedLanguage) {
+    gameState.currentLanguage = savedLanguage;
+    elements.languageSelect.value = savedLanguage;
+    document.querySelector('#game').className = `lang-${savedLanguage}`;
+  }
+}
+
+// Sauvegarder les paramètres
+function saveSettings() {
+  localStorage.setItem('gameVolume', audioManager.volume);
+  localStorage.setItem('gameMuted', audioManager.muted);
+  localStorage.setItem('gameDifficulty', gameState.difficulty);
+        
+        <div class="unlocked-features" id="unlockedFeatures">
+          <!-- Les fonctionnalités débloquées seront ajoutées ici dynamiquement -->
+        </div>
+        
+        <div class="countdown">
+          <div class="countdown-bar">
+            <div class="countdown-progress" id="countdownProgress"></div>
+          </div>
+          <span class="countdown-text" id="countdownText">5</span>
+        </div>
+        
+        <button id="continueBtn" class="btn-primary">
+          <span class="btn-icon">▶️</span>
+          <span>Continuer</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script principal du jeu -->
+  <script type="module" src="js/game.js"></script>
+        nextLevelBtn: document.getElementById('nextLevelBtn'),
+        quitBtn: document.getElementById('quitBtn'),
+        backToMenuBtn: document.getElementById('backToMenuBtn'),
+        mainMenuBtn: document.getElementById('mainMenuBtn'),
+        continueBtn: document.getElementById('continueBtn'),
+        
+        // Autres éléments
+        comboContainer: document.getElementById('comboContainer'),
+        particlesContainer: document.getElementById('particles')
+      };
+      
+      // Initialiser le jeu
+      initGame(elements);
+      
+      // Désactiver le menu contextuel du clic droit
+      document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+      });
+    }
+    
+    // Attendre que le DOM soit chargé
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeGame);
+    } else {
+      initializeGame();
+    }
+  </script>
+</body>
+</html>

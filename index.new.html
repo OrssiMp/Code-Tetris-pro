@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<!-- 
+  Code Tetris Pro - Jeu éducatif pour apprendre la programmation
+  Fonctionnalités :
+  - Système de niveaux progressifs
+  - Sons et effets sonores
+  - Interface utilisateur réactive
+  - Gestion des mots et de la frappe
+  - Statistiques de jeu
+-->
+
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+  <title>Code Tetris Pro - Apprenez à coder en jouant</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Code Tetris Pro - Apprenez la programmation de manière ludique avec ce jeu éducatif de frappe de code.">
+  
+  <style>
+    /* Styles de base */
+    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+    html, body { height: 100%; margin: 0; }
+    
+    body {
+      margin: 0; 
+      padding: 0; 
+      overflow: hidden;
+      font-family: 'Fira Code', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      width: 100vw;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+    }
+    
+    /* Effet de particules en arrière-plan */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 30%, rgba(100, 217, 255, 0.1) 0%, transparent 25%),
+        radial-gradient(circle at 80% 70%, rgba(255, 100, 249, 0.1) 0%, transparent 25%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    
+    /* Conteneur principal du jeu */
+    #game {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 800px;
+      height: 70vh;
+      margin: 0 auto;
+      overflow: hidden;
+      border: 2px solid rgba(100, 217, 255, 0.3);
+      border-radius: 12px;
+      background-color: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Zone de saisie */
+    #input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    /* Mots qui tombent */
+    .word {
+      position: absolute;
+      font-family: 'Fira Code', monospace;
+      font-size: 1.5rem;
+      color: #e2e8f0;
+      white-space: nowrap;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(100, 217, 255, 0.3);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: all 0.2s ease;
+    }
+    
+    .word.typing {
+      background: rgba(100, 217, 255, 0.2);
+      border-color: #64d9ff;
+      box-shadow: 0 0 15px rgba(100, 217, 255, 0.3);
+    }
+    
+    /* Menu principal */
+    #menu {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.97);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      padding: 2rem;
+    }
+    
+    #menu h1 {
+      font-size: 3rem;
+      background: linear-gradient(90deg, #00f7ff, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 30px rgba(0, 247, 255, 0.3);
+      margin-bottom: 2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    
+    /* Boutons */
+    .btn {
+      font-size: 1.2rem;
+      padding: 0.8rem 2rem;
+      margin: 0.5rem;
+      border-radius: 8px;
+      border: 2px solid rgba(100, 217, 255, 0.3);
+      background: rgba(30, 41, 59, 0.8);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      border-color: #64d9ff;
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(90deg, #00f7ff, #a78bfa);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+    }
+    
+    /* HUD du jeu */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 800px;
+      margin: 1rem auto;
+      padding: 0 1rem;
+    }
+    
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      min-width: 80px;
+    }
+    
+    .hud-label {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      margin-bottom: 0.2rem;
+    }
+    
+    .hud-value {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+    
+    /* Overlay de fin de partie */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 200;
+      padding: 2rem;
+      text-align: center;
+    }
+    
+    .overlay h2 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: #e2e8f0;
+    }
+    
+    .overlay p {
+      font-size: 1.2rem;
+      margin-bottom: 2rem;
+      color: #94a3b8;
+    }
+    
+    /* Combo */
+    #comboContainer {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 50;
+    }
+    
+    .combo-effect {
+      position: absolute;
+      font-size: 3rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+      animation: comboPop 0.5s ease-out forwards;
+      opacity: 0;
+    }
+    
+    @keyframes comboPop {
+      0% { transform: scale(0.5) translateY(0); opacity: 0; }
+      50% { transform: scale(1.2) translateY(-20px); opacity: 1; }
+      100% { transform: scale(1) translateY(-30px); opacity: 0; }
+    }
+    
+    /* Animation de chute des mots */
+    @keyframes fall {
+      to { transform: translateY(calc(100vh - 100px)); }
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      #menu h1 {
+        font-size: 2rem;
+      }
+      
+      .btn {
+        font-size: 1rem;
+        padding: 0.6rem 1.5rem;
+      }
+      
+      .word {
+        font-size: 1.2rem;
+      }
+      
+      .hud {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      
+      .hud-item {
+        min-width: 70px;
+        padding: 0.3rem 0.5rem;
+      }
+      
+      .hud-label {
+        font-size: 0.7rem;
+      }
+      
+      .hud-value {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- HUD du jeu -->
+  <div class="hud">
+    <div class="hud-item">
+      <div class="hud-label">Score</div>
+      <div id="score" class="hud-value">0</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Vies</div>
+      <div id="lives" class="hud-value">3</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Niveau</div>
+      <div id="level" class="hud-value">1</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Combo</div>
+      <div id="combo" class="hud-value">0</div>
+    </div>
+  </div>
+  
+  <!-- Zone de jeu -->
+  <div id="game">
+    <!-- Les mots apparaîtront ici dynamiquement -->
+    <div id="particles"></div>
+    
+    <!-- Champ de saisie invisible -->
+    <input type="text" id="input" autocomplete="off" spellcheck="false">
+    
+    <!-- Conteneur pour les effets de combo -->
+    <div id="comboContainer"></div>
+    
+    <!-- Menu principal -->
+    <div id="menu">
+      <h1>Code Tetris Pro</h1>
+      <button id="startBtn" class="btn btn-primary">Nouvelle partie</button>
+      <button id="quitBtn" class="btn">Quitter</button>
+    </div>
+    
+    <!-- Écran de fin de partie -->
+    <div id="gameOverScreen" class="overlay">
+      <h2>Partie terminée</h2>
+      <p>Votre score: <span id="finalScore">0</span></p>
+      <button id="retryBtn" class="btn btn-primary">Réessayer</button>
+      <button id="backToMenuBtn" class="btn">Menu principal</button>
+    </div>
+    
+    <!-- Écran de victoire -->
+    <div id="victoryScreen" class="overlay">
+      <h2>Niveau réussi !</h2>
+      <p>Prêt pour le niveau suivant ?</p>
+      <button id="nextLevelBtn" class="btn btn-primary">Niveau suivant</button>
+      <button id="mainMenuBtn" class="btn">Menu principal</button>
+    </div>
+    
+    <!-- Écran de niveau supérieur -->
+    <div id="levelUpOverlay" class="overlay">
+      <h2>Niveau <span id="levelUpNumber">2</span> débloqué !</h2>
+      <p>Nouveaux mots à apprendre !</p>
+      <button id="continueBtn" class="btn btn-primary">Continuer</button>
+    </div>
+  </div>
+  
+  <!-- Script principal du jeu -->
+  <script type="module">
+    // Importer et initialiser le jeu
+    import { initGame } from './js/game.js';
+    
+    // Fonction pour initialiser le jeu
+    function initializeGame() {
+      // Récupérer les éléments du DOM
+      const elements = {
+        // Éléments principaux
+        game: document.getElementById('game'),
+        input: document.getElementById('input'),
+        score: document.getElementById('score'),
+        lives: document.getElementById('lives'),
+        level: document.getElementById('level'),
+        combo: document.getElementById('combo'),
+        menu: document.getElementById('menu'),
+        gameOverScreen: document.getElementById('gameOverScreen'),
+        victoryScreen: document.getElementById('victoryScreen'),
+        levelUpOverlay: document.getElementById('levelUpOverlay'),
+        
+        // Boutons
+        startBtn: document.getElementById('startBtn'),
+        retryBtn: document.getElementById('retryBtn'),
+        nextLevelBtn: document.getElementById('nextLevelBtn'),
+        quitBtn: document.getElementById('quitBtn'),
+        backToMenuBtn: document.getElementById('backToMenuBtn'),
+        mainMenuBtn: document.getElementById('mainMenuBtn'),
+        continueBtn: document.getElementById('continueBtn'),
+        
+        // Autres éléments
+        comboContainer: document.getElementById('comboContainer'),
+        particlesContainer: document.getElementById('particles')
+      };
+      
+      // Initialiser le jeu
+      initGame(elements);
+      
+      // Désactiver le menu contextuel du clic droit
+      document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+      });
+    }
+    
+    // Attendre que le DOM soit chargé
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeGame);
+    } else {
+      initializeGame();
+    }
+  </script>
+</body>
+</html>
